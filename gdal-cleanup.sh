@@ -12,14 +12,20 @@ else
     echo "No active gdal-config found in PATH."
 fi
 
-# Purge GDAL and related packages
-sudo apt purge -y gdal-bin || true
-sudo apt purge -y libgdal-dev || true
-sudo apt purge -y libproj-dev || true
-sudo apt purge -y libgeos-dev || true
-sudo apt purge -y libsqlite3-dev || true
-sudo apt purge -y libcurl4-openssl-dev || true
-sudo apt autoremove -y
+# Purge apt-installed GDAL (e.g. from ubuntugis), which would clash with the
+# source build. No -y: if anything is installed, apt lists what it will remove
+# (including dependents) and asks first.
+#
+# Build dependencies (libproj-dev, libgeos-dev, libsqlite3-dev,
+# libcurl4-openssl-dev) are deliberately left alone: gdal-install.sh installs
+# them anyway, and purging libcurl4-openssl-dev also removes the Arrow/Parquet
+# -dev packages. No autoremove either: after a release upgrade it would
+# silently remove hundreds of unrelated packages.
+for pkg in gdal-bin libgdal-dev; do
+    if dpkg -s "$pkg" &>/dev/null; then
+        sudo apt purge "$pkg"
+    fi
+done
 
 # Remove manually installed GDAL files (if any)
 sudo rm -rf /usr/local/bin/gdal* || true
